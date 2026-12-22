@@ -1,0 +1,9 @@
+{
+  "extends": "$app/tsconfig",
+  "exclude": ["node_modules"],
+  "compilerOptions": {
+    "sourceMap": true,
+    "strict": true
+  },
+  "include": ["src", "vite.config.ts"]
+}
