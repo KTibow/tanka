@@ -23,20 +23,21 @@ export const sideOf = (side: Side, width: number, height: number) => {
 };
 
 /** How far along each point is. Steps need one more edge than they have treads. */
-export const spots = (rand: Rand, shape: Shape, complexity: number, length: number) =>
-  Array.from({ length: complexity + 1 }, (_, i) => {
-    // Uneven spacing keeps a wave from looking like a graph.
-    const nudge =
-      i && i < complexity ? (rand("spot", i) - 0.5) * (shape == "step" ? 0.35 : 0.5) : 0;
-    return ((i + nudge) / complexity) * length;
-  });
+export const spots = (complexity: number, length: number) =>
+  Array.from({ length: complexity + 1 }, (_, i) => (i / complexity) * length);
 
 /** Waves lie flat where they meet the ends, as if mirrored there. */
 const smooth = (controls: number[]) => spline(controls, controls[1], controls[controls.length - 2]);
 
 /** Heights for `edge`, chosen so that what it draws spans 0 to 1. */
-export const heights = (rand: Rand, shape: Shape, complexity: number, key: string | number) => {
-  const values = livelyValues(rand, key, shape == "step" ? complexity : complexity + 1);
+export const heights = (
+  rand: Rand,
+  shape: Shape,
+  complexity: number,
+  key: string | number,
+  gap?: number,
+) => {
+  const values = livelyValues(rand, key, shape == "step" ? complexity : complexity + 1, gap);
   // A wave can crest between two high points, so this measures the curve and not the points.
   const drawn = edge(shape, [...values.keys(), values.length], values);
   const { top: low, bottom: high } = bounds(drawn.start, drawn.segments);

@@ -30,3 +30,4 @@ export default defineGenerator({
 - `random` is the range "Surprise me" picks from.
 - Colours take a role (`bg`, `from` or `to`), so palettes carry over between generators.
 - Control names can't be `generator`, `seed`, `canvas`, `bg`, `from` or `to` unless they are that colour, because links use those.
+- A design that is one small `<image>` and no shapes (Blurry Gradient) is exported as that picture: the SVG buttons go away and Copy CSS puts the picture itself in the background.

@@ -1,10 +1,13 @@
+import { crc32, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { mix, parseHex, ramp } from "#lib/gen/color.ts";
 import { defaultsOf, findGenerator, render } from "#lib/gen/index.ts";
 import { createRand } from "#lib/gen/random.ts";
 import { blob } from "#lib/gen/shared/blob.ts";
+import { blurredDiscs } from "#lib/gen/shared/blur.ts";
 import { edge, edgeLine, heights, spots } from "#lib/gen/shared/edge.ts";
 import { onCurve, type Point } from "#lib/gen/shared/path.ts";
+import { pngUrl } from "#lib/gen/shared/png.ts";
 import type { Params } from "#lib/gen/types.ts";
 
 const draw = (id: string, params: Params, seed: string, width = 900, height = 600) => {
@@ -166,7 +169,7 @@ it("draws edges in order from end to end, using the full height", () => {
     for (const shape of ["wave", "peak", "step"] as const)
       for (const complexity of [2, 7, 24]) {
         const rand = createRand(seed);
-        const along = spots(rand, shape, complexity, 900);
+        const along = spots(complexity, 900);
         const line = edge(shape, along, heights(rand, shape, complexity, 0));
         const points = trace(edgeLine(line, ([x, y]) => [x, y * 100]));
         expect(points[0][0]).toBe(0);
@@ -192,6 +195,47 @@ it("covers the whole canvas with triangles that don't fold", () => {
       }
       expect(Math.abs(total - 900 * 600)).toBeLessThan(900 * 600 * 0.001);
     }
+});
+
+describe("blurry gradient", () => {
+  const canvas = { width: 900, height: 600, columns: 31, rows: 21, background: "#102030" };
+
+  it("fades from a disc's color to the background", () => {
+    const disc = { center: [0, 300] as Point, color: "#ffffff" };
+    const rows = blurredDiscs({ ...canvas, columns: 46, discs: [disc], radius: 310, blur: 60 });
+    expect(rows).toHaveLength(21);
+    const middle = rows[10];
+    expect(middle).toHaveLength(46 * 3);
+    expect(middle.slice(0, 3).every((c) => c > 253)).toBe(true);
+    // Half done where the disc ends, which is between these two.
+    const [before, after] = [middle[15 * 3], middle[16 * 3]];
+    expect(Math.abs((before + after) / 2 - (255 + 16) / 2)).toBeLessThan(20);
+    expect(middle.slice(-3)).toEqual([16, 32, 48]);
+  });
+
+  it("puts the last disc on top", () => {
+    const discs = ["#ff0000", "#00ff00"].map((color) => ({ center: [450, 300] as Point, color }));
+    const rows = blurredDiscs({ ...canvas, discs, radius: 300, blur: 60 });
+    expect(rows[10].slice(15 * 3, 16 * 3)).toEqual([0, 255, 0]);
+  });
+
+  it("writes a PNG that reads back", () => {
+    const rows = [
+      [1, 2, 3, 4, 5, 6],
+      [250, 251, 252, 253, 254, 255],
+    ];
+    const png = Buffer.from(pngUrl(2, rows).split(",")[1], "base64");
+    const chunks: Record<string, Buffer> = {};
+    for (let at = 8; at < png.length;) {
+      const end = at + 8 + png.readUInt32BE(at);
+      expect(png.readUInt32BE(end)).toBe(crc32(png.subarray(at + 4, end)));
+      chunks[png.toString("latin1", at + 4, at + 8)] = png.subarray(at + 8, end);
+      at = end + 4;
+    }
+    expect(Object.keys(chunks)).toEqual(["IHDR", "IDAT", "IEND"]);
+    expect([chunks.IHDR.readUInt32BE(0), chunks.IHDR.readUInt32BE(4)]).toEqual([2, 2]);
+    expect([...inflateSync(chunks.IDAT)]).toEqual(rows.flatMap((row) => [0, ...row]));
+  });
 });
 
 describe("color", () => {

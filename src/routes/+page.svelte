@@ -80,7 +80,7 @@
     ["L", "Lock the colors", () => (studio.lockColors = !studio.lockColors)],
     ["J", "Next generator", () => studio.step(1)],
     ["K", "Previous generator", () => studio.step(-1)],
-    ["S", "Save as SVG", () => exporter.saveSvg()],
+    ["S", "Save as SVG, or as PNG if it has none", () => exporter.save()],
     ["?", "Show these shortcuts", () => (showKeys = true)],
   ];
   const onkeydown = (e: KeyboardEvent) => {

@@ -4,7 +4,7 @@ import { palettes } from "#lib/gen/palettes.ts";
 import { createRand } from "#lib/gen/random.ts";
 import { decode, encode, first, settingsOf, snap, surprise, toDesign } from "#lib/settings.ts";
 import { sizes } from "#lib/sizes.ts";
-import { toDataUrl } from "#lib/export.ts";
+import { pictureIn, toCss, toDataUrl } from "#lib/export.ts";
 
 const { bg, from, to } = palettes[0];
 const fallback = { seed: "fallback", colors: { bg, from, to } };
@@ -47,7 +47,7 @@ it("puts nothing from a hostile link into the page", () => {
       colors: fallback.colors,
       params: settingsOf(generator),
     });
-    expect(render(toDesign(settings))).not.toContain("img");
+    expect(render(toDesign(settings))).not.toContain("<img");
   }
 });
 
@@ -55,7 +55,7 @@ it("pulls numbers in links back into range", () => {
   const read = (query: string) => decode(new URLSearchParams(query), fallback);
   expect(read("generator=wave&complexity=1e9").params.complexity).toBe(32);
   expect(read("generator=wave&complexity=-4").params.complexity).toBe(2);
-  expect(read("generator=wave&complexity=").params.complexity).toBe(6);
+  expect(read("generator=wave&complexity=").params.complexity).toBe(7);
   expect(read("canvas=0x99999")).toMatchObject({ width: 16, height: 9999 });
 });
 
@@ -89,5 +89,19 @@ it("makes data URLs that decode to the same picture", () => {
     const url = toDataUrl(svg);
     expect(url).not.toMatch(/["#<>]/);
     expect(decodeURIComponent(url.split(",").slice(1).join(","))).toBe(svg.replaceAll('"', "'"));
+  }
+});
+
+it("exports a blurry gradient as its small picture, and shapes as SVG", () => {
+  for (const { id } of generators) {
+    const design = toDesign(decode(new URLSearchParams({ generator: id }), fallback));
+    const svg = render(design);
+    const isPicture = id == "blurry-gradient";
+    expect(!!pictureIn(svg)).toBe(isPicture);
+    expect(toCss(svg, design.width, design.height)).toMatch(
+      isPicture
+        ? /^background: url\("data:image\/png;base64,[\w+/=]+"\) center \/ 10[\d.]+% 10[\d.]+% no-repeat;$/
+        : /^background: url\("data:image\/svg\+xml,[^"]+"\) center \/ cover no-repeat;$/,
+    );
   }
 });

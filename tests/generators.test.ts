@@ -16,7 +16,8 @@ const draw = (generator: Generator, params: Params = {}, seed = "abc", size = [9
 /** Well formed, only elements an SVG needs, numbers that are numbers, and ids that exist. */
 const expectValid = (svg: string) => {
   expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" /);
-  expect(svg.replace(/#[0-9a-f]{6}\b/g, "")).not.toMatch(/NaN|Infinity|undefined|null|\de[-+]?\d/);
+  const readable = svg.replace(/#[0-9a-f]{6}\b|data:[^"]*/g, "");
+  expect(readable).not.toMatch(/NaN|Infinity|undefined|null|\de[-+]?\d/);
   const open: string[] = [];
   let rest = "";
   let at = 0;
@@ -121,6 +122,7 @@ describe.each(generators.map((g) => [g.id, g] as const))("%s", (_, generator) =>
         ...("style" in generator.controls && key == "stroke" && { style: "outline" }),
         ...(key == "borderColor" && { border: 4 }),
         ...(key == "fixed" && { contrast: 1 }),
+        ...(key == "shading" && { mode: "linear" }),
       };
       const values =
         control.type == "color" ? ["#123456", "#654321"] : [...new Set(extremes(control))];

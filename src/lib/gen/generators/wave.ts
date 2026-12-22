@@ -28,8 +28,8 @@ export default defineGenerator({
       min: 0.05,
       max: 1,
       step: 0.05,
-      default: 0.4,
-      random: [0.3, 0.6],
+      default: 0.25,
+      random: [0.15, 0.5],
     },
     complexity: {
       type: "range",
@@ -37,8 +37,8 @@ export default defineGenerator({
       min: 2,
       max: 32,
       step: 1,
-      default: 6,
-      random: [3, 10],
+      default: 7,
+      random: [3, 12],
     },
     contrast: {
       type: "range",
@@ -46,8 +46,8 @@ export default defineGenerator({
       min: 0,
       max: 1,
       step: 0.05,
-      default: 0.5,
-      random: [0.3, 0.9],
+      default: 0.35,
+      random: [0.2, 0.7],
     },
   },
   draw: ({ width, height, rand, params }) => {
@@ -57,7 +57,7 @@ export default defineGenerator({
     const out = heights(rand, shape, complexity, 0).map(
       (height) => depth * (balance + (height - 0.5) * 2 * swing),
     );
-    const line = edge(shape, spots(rand, shape, complexity, length), out);
+    const line = edge(shape, spots(complexity, length), out);
     const path = params.style == "solid" ? edgeArea(line, place) : edgeLine(line, place);
     return (
       (params.background ? rect(width, height, params.bg) : "") +

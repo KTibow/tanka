@@ -20,7 +20,8 @@ export default defineGenerator({
         { value: "random", label: "Random" },
         { value: "linear", label: "Linear" },
       ],
-      default: "linear",
+      default: "random",
+      random: true,
     },
     from: { type: "color", label: "First color", role: "from", default: "#1c6e8c" },
     to: { type: "color", label: "Second color", role: "to", default: "#7ce0c3" },
@@ -57,7 +58,7 @@ export default defineGenerator({
       min: 1,
       max: 30,
       step: 1,
-      default: 10,
+      default: 8,
       random: [5, 16],
     },
     distortion: {

@@ -1,11 +1,13 @@
 <script lang="ts">
   import { Button, ConnectedButtons, Icon, snackbar } from "m3-svelte";
   import iconDownload from "@ktibow/iconset-material-symbols/download";
-  import { canExport, download, toCss, toPng } from "#lib/export.ts";
+  import { canExport, download, pictureIn, toCss, toPng } from "#lib/export.ts";
   import type { Studio } from "#lib/studio.svelte.ts";
 
   let { studio }: { studio: Studio } = $props();
   const { width, height } = $derived(studio.settings);
+
+  const hasSvg = $derived(!pictureIn(studio.svg));
 
   let wantedScale = $state(1);
   const scale = $derived(
@@ -13,8 +15,7 @@
   );
   const name = $derived(`tanka-${studio.generator.id}-${studio.settings.seed}`);
 
-  export const saveSvg = () =>
-    download(new Blob([studio.svg], { type: "image/svg+xml" }), name + ".svg");
+  const saveSvg = () => download(new Blob([studio.svg], { type: "image/svg+xml" }), name + ".svg");
   const png = () => toPng(studio.svg, width, height, scale);
   const savePng = async () => {
     try {
@@ -23,6 +24,8 @@
       snackbar("This browser couldn't make a PNG that large. Try a smaller scale.");
     }
   };
+
+  export const save = () => (hasSvg ? saveSvg() : savePng());
 
   const copy = async (what: string, write: () => Promise<void>) => {
     try {
@@ -56,16 +59,24 @@
   </ConnectedButtons>
 </div>
 <div class="buttons">
-  <Button iconType="left" onclick={saveSvg}><Icon icon={iconDownload} /> SVG</Button>
+  {#if hasSvg}
+    <Button iconType="left" onclick={saveSvg}><Icon icon={iconDownload} /> SVG</Button>
+  {/if}
   <Button iconType="left" onclick={savePng}><Icon icon={iconDownload} /> PNG</Button>
 </div>
 <div class="buttons copies">
   <span>Copy</span>
-  <Button variant="tonal" aria-label="Copy SVG" onclick={() => copyText("SVG", studio.svg)}>
-    SVG
-  </Button>
+  {#if hasSvg}
+    <Button variant="tonal" aria-label="Copy SVG" onclick={() => copyText("SVG", studio.svg)}>
+      SVG
+    </Button>
+  {/if}
   <Button variant="tonal" aria-label="Copy PNG" onclick={copyPng}>PNG</Button>
-  <Button variant="tonal" aria-label="Copy CSS" onclick={() => copyText("CSS", toCss(studio.svg))}>
+  <Button
+    variant="tonal"
+    aria-label="Copy CSS"
+    onclick={() => copyText("CSS", toCss(studio.svg, width, height))}
+  >
     CSS
   </Button>
 </div>

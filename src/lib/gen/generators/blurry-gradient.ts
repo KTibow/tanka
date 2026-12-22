@@ -1,13 +1,7 @@
-import { ramp } from "../color";
-import { rect } from "../shared/parts";
+import { blurredDiscs } from "../shared/blur";
 import { num } from "../shared/path";
+import { pngUrl } from "../shared/png";
 import { defineGenerator } from "../types";
-
-// A bell curve in stops. A radial gradient draws the same everywhere and scales freely, where an
-// SVG blur is slow, and cut off by some editors.
-const bell = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map(
-  (offset) => [offset, offset == 1 ? 0 : Math.exp(-4 * offset ** 2)] as const,
-);
 
 export default defineGenerator({
   id: "blurry-gradient",
@@ -28,32 +22,38 @@ export default defineGenerator({
       random: [0.6, 1.2],
     },
   },
-  draw: ({ width, height, id, rand, params }) => {
-    const { count } = params;
-    const colors = ramp(params.from, params.to, 3);
-    const reach = ((width + height) / 2) * params.size;
+  draw: ({ width, height, rand, params }) => {
+    const radius = Math.hypot(width, height) * 0.39 * params.size;
+    const blur = radius * 0.45;
+    // Something this blurry has no detail to lose, so a tiny picture of it can be stretched over
+    // the canvas. Unlike a blur filter, that looks the same everywhere and is quick to draw.
+    const [columns, rows] = [width, height].map((side) => Math.ceil((side / blur) * 5) + 1);
+    const colors = [params.from, params.bg, params.to];
     const turn = rand("turn") * 2 * Math.PI;
-    let defs = "";
-    let spots = "";
-    for (let i = 0; i < count; i++) {
-      // Around the canvas in golden-angle steps, so no side is left empty.
-      const angle = turn + i * 2.39996;
-      const out = 0.25 + 0.4 * rand("out", i);
-      const cx = width * (0.5 + Math.cos(angle) * out);
-      const cy = height * (0.5 + Math.sin(angle) * out);
-      const r = reach * (0.6 + 0.5 * rand("size", i));
-      const color = colors[(i * 2) % 3];
-      defs +=
-        `<radialGradient id="${id}-${i}" gradientUnits="userSpaceOnUse" cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}">` +
-        bell
-          .map(
-            ([offset, opacity]) =>
-              `<stop offset="${offset}" stop-color="${color}" stop-opacity="${+opacity.toFixed(3)}"/>`,
-          )
-          .join("") +
-        `</radialGradient>`;
-      spots += rect(width, height, `url(#${id}-${i})`);
-    }
-    return `<defs>${defs}</defs>` + rect(width, height, params.bg) + spots;
+    const picture = blurredDiscs({
+      width,
+      height,
+      columns,
+      rows,
+      background: params.bg,
+      discs: Array.from({ length: params.count }, (_, i) => {
+        // Around the canvas in golden-angle steps, so no side is left empty.
+        const angle = turn + i * 2.39996;
+        const out = 0.25 + 0.4 * rand("out", i);
+        return {
+          center: [width * (0.5 + Math.cos(angle) * out), height * (0.5 + Math.sin(angle) * out)],
+          color: colors[i % 3],
+        };
+      }),
+      radius,
+      blur,
+    });
+    // Browsers blend from the middle of one pixel to the next, so the outer ones are centred on the
+    // edges and stick out by half.
+    const [cellX, cellY] = [width / (columns - 1), height / (rows - 1)];
+    return (
+      `<image x="${num(-cellX / 2)}" y="${num(-cellY / 2)}" width="${num(width + cellX)}" ` +
+      `height="${num(height + cellY)}" preserveAspectRatio="none" href="${pngUrl(columns, picture)}"/>`
+    );
   },
 });

@@ -30,8 +30,8 @@ const complexity = {
   min: 2,
   max: 24,
   step: 1,
-  default: 5,
-  random: [3, 9],
+  default: 7,
+  random: [4, 12],
 } as const;
 
 export const layeredControls = {
@@ -44,8 +44,8 @@ export const layeredControls = {
     min: 0.1,
     max: 1,
     step: 0.05,
-    default: 0.65,
-    random: [0.45, 0.8],
+    default: 0.35,
+    random: [0.3, 0.7],
   },
   count: { type: "range", label: "Layers", min: 1, max: 12, step: 1, default: 5, random: [3, 7] },
   complexity,
@@ -55,8 +55,8 @@ export const layeredControls = {
     min: 0,
     max: 1,
     step: 0.05,
-    default: 0.6,
-    random: [0.4, 1],
+    default: 0.5,
+    random: [0.3, 0.9],
   },
   overlap: {
     type: "range",
@@ -72,16 +72,16 @@ export const layeredControls = {
 export const stackedControls = {
   side: { ...sides, default: "bottom", random: true },
   ...colorControls,
-  count: { type: "range", label: "Layers", min: 2, max: 12, step: 1, default: 6, random: [4, 9] },
-  complexity,
+  count: { type: "range", label: "Layers", min: 2, max: 12, step: 1, default: 5, random: [3, 8] },
+  complexity: { ...complexity, default: 11 },
   contrast: {
     type: "range",
     label: "Contrast",
     min: 0,
     max: 1,
     step: 0.05,
-    default: 0.6,
-    random: [0.4, 1],
+    default: 0.5,
+    random: [0.3, 0.9],
   },
 } as const satisfies Controls;
 
@@ -94,25 +94,29 @@ const colorsOf = ({ from, to, order }: ColorParams, count: number) => {
   return Array.from({ length: count }, (_, i) => half[Math.min(i, count - 1 - i)]);
 };
 
+const sum = (numbers: number[]) => numbers.reduce((total, n) => total + n, 0);
+
 /**
- * Outlines for `count` layers, back to front, `gap` apart. Without overlap a layer never rises
- * above the one behind it, so every color stays visible.
+ * Outlines for layers, back to front. `bands` is how much of each shows, starting with what is
+ * behind them all. Without overlap a layer never rises above the one behind it, so every color
+ * stays visible.
  */
 const outlines = (
   rand: Rand,
   shape: Shape,
-  settings: { count: number; complexity: number; contrast: number; overlap?: number },
-  { length, gap, limit }: { length: number; gap: number; limit: number },
+  settings: { complexity: number; contrast: number; overlap?: number },
+  { length, bands, limit, gap }: { length: number; bands: number[]; limit: number; gap?: number },
 ) => {
-  const { count, complexity, contrast, overlap = 0 } = settings;
-  const along = spots(rand, shape, complexity, length);
+  const { complexity, contrast, overlap = 0 } = settings;
+  const along = spots(complexity, length);
   let behind: number[] | undefined;
-  return Array.from({ length: count }, (_, layer) => {
-    const out = heights(rand, shape, complexity, layer).map((height, i) => {
-      const swing = (height - 0.5) * 2 * contrast * gap * (1 + overlap * 1.5);
-      const wanted = gap * (count - layer) + swing;
-      const ceiling = behind ? behind[i] - gap * (0.2 - overlap * 2.5) : limit;
-      return Math.max(0, Math.min(wanted, ceiling, limit));
+  return bands.slice(1).map((band, layer) => {
+    const middle = sum(bands.slice(layer + 1));
+    const room = Math.min(bands[layer], band);
+    const out = heights(rand, shape, complexity, layer, gap).map((height, i) => {
+      const swing = (height - 0.5) * 2 * contrast * room * (1 + overlap * 1.5);
+      const ceiling = behind ? behind[i] - room * (0.2 - overlap * 2.5) : limit;
+      return Math.max(0, Math.min(middle + swing, ceiling, limit));
     });
     behind = out;
     return edge(shape, along, out);
@@ -165,7 +169,7 @@ export const drawLayered =
     return (
       defs +
       (params.background ? rect(width, height, params.bg) : "") +
-      outlines(rand, shape, params, { length, gap, limit: depth })
+      outlines(rand, shape, params, { length, bands: Array(count + 1).fill(gap), limit: depth })
         .map((outline, i) => `<path d="${edgeArea(outline, place)}" fill="${fill[i]}"/>`)
         .join("")
     );
@@ -177,19 +181,25 @@ export const drawStacked =
   ({ width, height, id, rand, params }: Scene<ParamsOf<typeof stackedControls>>) => {
     const { length, depth, place } = sideOf(params.side, width, height);
     const { count } = params;
-    const gap = depth / count;
+    // Uneven bands, the thickest up to three times the thinnest.
+    const weights = Array.from({ length: count }, (_, i) => 0.5 + rand("band", i));
+    const bands = weights.map((weight) => (weight / sum(weights)) * depth);
     const { defs, fill } = fills(
       params,
       count,
       id,
       params.side,
-      (i) => [Math.max(0, gap * (count - i - 1.5)), Math.min(depth, gap * (count - i + 0.5))],
+      (i) => {
+        const [near, far] = [sum(bands.slice(i + 1)), sum(bands.slice(i))];
+        return [Math.max(0, near - bands[i] / 2), Math.min(depth, far + bands[i] / 2)];
+      },
       place,
     );
     return (
       defs +
       rect(width, height, fill[0]) +
-      outlines(rand, shape, { ...params, count: count - 1 }, { length, gap, limit: depth })
+      // With this many points, big gaps between neighbors would make them all zigzag.
+      outlines(rand, shape, params, { length, bands, limit: depth, gap: 0.08 })
         .map((outline, i) => `<path d="${edgeArea(outline, place)}" fill="${fill[i + 1]}"/>`)
         .join("")
     );

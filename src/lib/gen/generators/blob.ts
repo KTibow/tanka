@@ -34,8 +34,8 @@ export default defineGenerator({
       min: 3,
       max: 12,
       step: 1,
-      default: 7,
-      random: [4, 9],
+      default: 8,
+      random: [4, 10],
     },
     contrast: {
       type: "range",
@@ -43,8 +43,8 @@ export default defineGenerator({
       min: 0,
       max: 1,
       step: 0.05,
-      default: 0.8,
-      random: [0.5, 1],
+      default: 0.5,
+      random: [0.3, 0.8],
     },
     size: {
       type: "range",
@@ -52,8 +52,8 @@ export default defineGenerator({
       min: 0.25,
       max: 4,
       step: 0.05,
-      default: 0.9,
-      random: [0.7, 1.1],
+      default: 0.85,
+      random: [0.6, 1.1],
     },
   },
   draw: ({ width, height, rand, params }) => {

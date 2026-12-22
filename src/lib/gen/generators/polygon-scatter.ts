@@ -12,9 +12,8 @@ export default defineGenerator({
   controls: {
     ...rest,
     count,
-    size: { ...rest.size, default: 24, random: [12, 38] },
-    edges: { type: "range", label: "Edges", min: 3, max: 14, step: 1, default: 6, random: [3, 8] },
-    rotate: { type: "toggle", label: "Random rotation", default: true },
+    edges: { type: "range", label: "Edges", min: 3, max: 14, step: 1, default: 6, random: [3, 9] },
+    rotate: { type: "toggle", label: "Random rotation", default: false, random: true },
   },
   draw: (scene) =>
     drawScatter(scene, ({ index, center: [cx, cy], radius, color }, stroke) => {

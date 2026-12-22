@@ -53,7 +53,7 @@ const symbols = {
 type Name = keyof typeof symbols;
 const names = Object.keys(symbols) as Name[];
 
-const { count, ...rest } = scatterControls(200);
+const { count, ...rest } = scatterControls(600);
 
 export default defineGenerator({
   id: "symbol-scatter",
@@ -75,19 +75,19 @@ export default defineGenerator({
           path: symbols[value],
         })),
       ] as { value: Name | "mixed"; label: string; path: string }[],
-      default: "plus",
+      default: "star",
       random: true,
     },
     ...rest,
-    count: { ...count, default: 40, random: [20, 80] },
-    size: { ...rest.size, default: 14, random: [8, 22] },
+    count: { ...count, random: [4, 80] },
+    size: { ...rest.size, random: [8, 40] },
     rotation: {
       type: "range",
       label: "Rotation",
       min: 0,
       max: 180,
       step: 5,
-      default: 30,
+      default: 0,
       random: [0, 180],
     },
   },

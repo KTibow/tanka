@@ -11,15 +11,15 @@ export default defineGenerator({
   order: 8,
   controls: {
     ...rest,
-    count: { ...count, default: 16, random: [6, 40] },
-    size: { ...rest.size, default: 30, random: [16, 45] },
+    count: { ...count, random: [2, 20] },
+    size: { ...rest.size, default: 40, random: [16, 60] },
     complexity: {
       type: "range",
       label: "Complexity",
       min: 3,
       max: 9,
       step: 1,
-      default: 6,
+      default: 5,
       random: [4, 8],
     },
     contrast: {
@@ -28,8 +28,8 @@ export default defineGenerator({
       min: 0,
       max: 1,
       step: 0.05,
-      default: 0.4,
-      random: [0.25, 0.6],
+      default: 0.25,
+      random: [0.15, 0.6],
     },
   },
   draw: (scene) =>

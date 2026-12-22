@@ -45,7 +45,7 @@ export default defineGenerator({
       max: 8,
       step: 1,
       default: 4,
-      random: [2, 6],
+      random: [1, 6],
     },
     fixed: { type: "toggle", label: "Fixed ends", default: true, random: true },
     complexity: {
@@ -63,8 +63,8 @@ export default defineGenerator({
       min: 0,
       max: 1,
       step: 0.05,
-      default: 0.6,
-      random: [0.4, 1],
+      default: 0.4,
+      random: [0.2, 0.8],
     },
     gap: {
       type: "range",
@@ -72,7 +72,7 @@ export default defineGenerator({
       min: 0,
       max: 0.9,
       step: 0.05,
-      default: 0.15,
+      default: 0.1,
       random: [0, 0.4],
     },
   },
@@ -107,42 +107,32 @@ export default defineGenerator({
       }),
     );
     const defs = soft ? `<defs>${gradients.flat().join("")}</defs>` : "";
-    const quarters = corners.map(({ center, from }, corner) => {
-      let outside: number[] | undefined;
-      return colors
-        .map((color, step) => {
-          const size = radius * ((steps - step) / steps);
-          const controls = Array.from({ length: complexity + 1 }, (_, i) => {
-            const isEnd = !i || i == complexity;
-            // Rings mostly follow each other, with a little of their own.
-            const own = rand("dent", corner, i) * 0.7 + rand("dent", corner, step, i) * 0.3;
-            const dent = fixed && isEnd ? 0 : own;
-            const wanted = size - dent * contrast * size * 0.75;
-            // Leave some of the ring outside showing.
-            return Math.max(
-              0,
-              outside ? Math.min(wanted, outside[i] - (radius / steps) * 0.25) : wanted,
-            );
-          });
-          outside = controls;
-          const last = controls.length - 1;
-          const [next, previous] = [controls[1], controls[last - 1]];
-          const points = fixed
-            ? spline(controls, 2 * controls[0] - next, 2 * controls[last] - previous)
-            : spline(controls, next, previous);
-          const quarter = Math.PI / 2;
-          const curve = polarCurve(
-            center,
-            (from * Math.PI) / 180,
-            quarter / complexity,
-            points,
-            false,
-          );
-          const path = toPath(center, [[curve.start], ...curve.segments], true);
-          return `<path d="${path}" fill="${soft ? `url(#${id}-${corner}-${step})` : color}"/>`;
-        })
-        .join("");
-    });
-    return defs + (params.background ? rect(width, height, params.bg) : "") + quarters.join("");
+    const quarters = corners.map(({ center, from }, corner) =>
+      colors.map((color, step) => {
+        const size = radius * ((steps - step) / steps);
+        const controls = Array.from({ length: complexity + 1 }, (_, i) => {
+          const isEnd = !i || i == complexity;
+          const dent = fixed && isEnd ? 0 : rand("dent", corner, i);
+          return size * (1 - dent * contrast * 0.75);
+        });
+        const last = controls.length - 1;
+        const [next, previous] = [controls[1], controls[last - 1]];
+        const points = fixed
+          ? spline(controls, 2 * controls[0] - next, 2 * controls[last] - previous)
+          : spline(controls, next, previous);
+        const curve = polarCurve(
+          center,
+          (from * Math.PI) / 180,
+          Math.PI / 2 / complexity,
+          points,
+          false,
+        );
+        const path = toPath(center, [[curve.start], ...curve.segments], true);
+        return `<path d="${path}" fill="${soft ? `url(#${id}-${corner}-${step})` : color}"/>`;
+      }),
+    );
+    return (
+      defs + (params.background ? rect(width, height, params.bg) : "") + quarters.flat().join("")
+    );
   },
 });
