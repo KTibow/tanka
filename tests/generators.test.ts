@@ -122,6 +122,7 @@ describe.each(generators.map((g) => [g.id, g] as const))("%s", (_, generator) =>
         ...("style" in generator.controls && key == "stroke" && { style: "outline" }),
         ...(key == "borderColor" && { border: 4 }),
         ...(key == "fixed" && { contrast: 1 }),
+        ...(key == "bg" && { base: true }),
         ...(key == "shading" && { mode: "linear" }),
       };
       const values =

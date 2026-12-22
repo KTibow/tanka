@@ -8,9 +8,16 @@ export default defineGenerator({
   name: "Blurry Gradient",
   order: 3,
   controls: {
-    bg: { type: "color", label: "Base", role: "bg", default: "#0b2239" },
     from: { type: "color", label: "First color", role: "from", default: "#1c6e8c" },
     to: { type: "color", label: "Second color", role: "to", default: "#7ce0c3" },
+    base: { type: "toggle", label: "Third color as base", group: "color", default: false },
+    bg: {
+      type: "color",
+      label: "Base",
+      role: "bg",
+      default: "#0b2239",
+      when: (params) => !!params.base,
+    },
     count: { type: "range", label: "Spots", min: 2, max: 12, step: 1, default: 6, random: [4, 9] },
     size: {
       type: "range",
@@ -28,14 +35,18 @@ export default defineGenerator({
     // Something this blurry has no detail to lose, so a tiny picture of it can be stretched over
     // the canvas. Unlike a blur filter, that looks the same everywhere and is quick to draw.
     const [columns, rows] = [width, height].map((side) => Math.ceil((side / blur) * 5) + 1);
-    const colors = [params.from, params.bg, params.to];
+    // The base is under the discs and also the color of every third one. Unless it has its own color
+    // that's the first color, as in haikei.
+    const { from, to } = params;
+    const base = params.base ? params.bg : from;
+    const colors = [params.base ? from : to, base, to];
     const turn = rand("turn") * 2 * Math.PI;
     const picture = blurredDiscs({
       width,
       height,
       columns,
       rows,
-      background: params.bg,
+      background: base,
       discs: Array.from({ length: params.count }, (_, i) => {
         // Around the canvas in golden-angle steps, so no side is left empty.
         const angle = turn + i * 2.39996;
